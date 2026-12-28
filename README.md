@@ -15,12 +15,17 @@ Website katalog e-commerce untuk produk thrift dan fashion. Menampilkan koleksi 
 - **Panel admin tanpa database** — kelola produk & stok dari halaman admin (`/admin`).
 - **API produk** — endpoint serverless di folder `api/` untuk deploy Vercel.
 - **Desain responsif** — optimal di desktop dan mobile.
+- **Menu mobile beranimasi** — ikon hamburger bermorfosis menjadi X dan menu tirai gelap terbuka di atas konten (tanpa menggeser hero).
 
 ## 📸 Tampilan
 
 | Desktop | Mobile |
 | :---: | :---: |
 | ![Tampilan Desktop](screenshot-desktop.png) | ![Tampilan Mobile](screenshot-mobile.png) |
+
+**Menu navigasi mobile (terbuka)** — tirai gelap dengan animasi *reveal* ke bawah dan tautan besar yang masuk bergantian:
+
+![Menu Mobile](screenshot-menu.png)
 
 ## 🛠 Teknologi
 
