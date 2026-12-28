@@ -1,0 +1,9 @@
+{
+  "name": "katalog-thrift-fashion",
+  "version": "1.0.0",
+  "description": "KILAT.THRIFT - Katalog E-Commerce Thrift & Fashion dengan Panel Admin No-DB",
+  "scripts": {
+    "start": "serve ."
+  }
+}
+

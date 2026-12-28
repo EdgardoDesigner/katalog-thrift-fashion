@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KILAT.THRIFT — Panel Admin & Manajemen Stok</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0a0a' stroke-width='2'><path d='M13 2L3 14h9l-1 8 10-12h-9l1-8z'/></svg>" />
+  <!-- Tailwind CSS -->
+  <script src="./tailwind.js"></script>
+  <script>
+    if (!window.tailwind) {
+      document.write('<script src="https://cdn.tailwindcss.com"><\/script>');
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Space Grotesk"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    .no-scrollbar { scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 font-sans antialiased min-h-screen">
+
+  <!-- ================= PIN AUTH LOCK SCREEN ================= -->
+  <div id="auth-lock" class="fixed inset-0 z-50 bg-neutral-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-8 max-w-sm w-full border border-neutral-200 shadow-2xl text-center">
+      <div class="w-14 h-14 rounded-2xl bg-neutral-900 text-white flex items-center justify-center mx-auto mb-4 font-display font-bold text-xl">
+        ⚡
+      </div>
+      <h2 class="font-display font-bold text-xl text-neutral-900">Admin KILAT.THRIFT</h2>
+      <p class="text-xs text-neutral-500 mt-1 mb-6">Masukkan PIN Keamanan untuk mengelola stok katalog</p>
+      
+      <form id="pin-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <input id="pin-input" type="password" maxlength="6" autofocus placeholder="••••" 
+            class="w-full text-center tracking-[1em] text-2xl font-mono py-3 rounded-2xl border-2 border-neutral-200 focus:border-neutral-900 outline-none transition" />
+          <p id="pin-error" class="text-red-500 text-xs mt-2 hidden font-medium">PIN salah! Coba default: 1234</p>
+        </div>
+        <button type="submit" class="w-full bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs py-3.5 rounded-xl transition">
+          Buka Panel Admin
+        </button>
+      </form>
+      <div class="mt-6 pt-4 border-t border-neutral-100 flex items-center justify-between text-[11px] text-neutral-400">
+        <span>Default PIN: <strong class="text-neutral-700 font-mono">1234</strong></span>
+        <a href="./index.html" class="hover:text-neutral-900 font-medium">← Kembali ke Web</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN ADMIN APP ================= -->
+  <div id="admin-app" class="hidden">
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-white border-b border-neutral-200/80 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <a href="./index.html" class="font-display font-bold text-lg tracking-tight text-neutral-900 flex items-center gap-1.5">
+            <span>KILAT<span class="text-neutral-400">.</span>THRIFT</span>
+            <span class="bg-neutral-900 text-white text-[10px] font-mono px-2 py-0.5 rounded-md uppercase font-semibold">Admin</span>
+          </a>
+          <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] text-emerald-600 font-medium bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Mode No-DB (Auto Sync)
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a href="./index.html" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl border border-neutral-200 hover:border-neutral-900 text-neutral-700 hover:text-neutral-900 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            <span>Katalog Pembeli</span>
+          </a>
+          <button onclick="handleLogout()" class="text-xs font-semibold px-3 py-2 rounded-xl text-neutral-400 hover:text-red-600 transition" title="Kunci / Keluar">
+            Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+
+      <!-- ================= KPI STATS BAR ================= -->
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white p-5 rounded-2xl border border-neutral-200/80 shadow-sm">
+          <p class="text-xs font-medium text-neutral-400">Total Koleksi</p>
+          <p id="stat-total" class="font-display text-2xl font-bold text-neutral-900 mt-1">0</p>
+          <p class="text-[11px] text-neutral-500 mt-0.5">Seluruh pakaian terdaftar</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-neutral-200/80 shadow-sm">
+          <p class="text-xs font-medium text-emerald-600">Barang Ready</p>
+          <p id="stat-ready" class="font-display text-2xl font-bold text-emerald-600 mt-1">0</p>
+          <p class="text-[11px] text-neutral-500 mt-0.5">Bisa di-checkout pembeli</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-neutral-200/80 shadow-sm">
+          <p class="text-xs font-medium text-rose-500">Terjual (Sold Out)</p>
+          <p id="stat-sold" class="font-display text-2xl font-bold text-rose-500 mt-1">0</p>
+          <p class="text-[11px] text-neutral-500 mt-0.5">Status laku / terkunci</p>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-neutral-200/80 shadow-sm">
+          <p class="text-xs font-medium text-neutral-400">Estimasi Omzet Sold</p>
+          <p id="stat-revenue" class="font-display text-2xl font-bold text-neutral-900 mt-1">Rp 0</p>
+          <p class="text-[11px] text-neutral-500 mt-0.5">Dari barang yang sold out</p>
+        </div>
+      </section>
+
+      <!-- ================= TOOLBAR & CONTROLS ================= -->
+      <section class="bg-white p-4 sm:p-5 rounded-2xl border border-neutral-200/80 shadow-sm mb-6 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+        
+        <!-- Search & Filter Controls -->
+        <div class="flex flex-wrap items-center gap-3 flex-1">
+          <div class="relative flex-1 min-w-[200px]">
+            <input id="search-input" oninput="renderTable()" type="text" placeholder="Cari nama baju, size, atau kategori..." 
+              class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-neutral-200 text-xs outline-none focus:border-neutral-900 transition" />
+            <svg class="w-4 h-4 text-neutral-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+
+          <select id="filter-category" onchange="renderTable()" class="px-3 py-2.5 rounded-xl border border-neutral-200 text-xs text-neutral-700 outline-none focus:border-neutral-900 bg-white">
+            <option value="Semua">Semua Kategori</option>
+            <option value="Kaos">Kaos</option>
+            <option value="Hoodie">Hoodie</option>
+            <option value="Jaket">Jaket</option>
+            <option value="Celana">Celana</option>
+            <option value="Kemeja">Kemeja</option>
+            <option value="Aksesoris">Aksesoris</option>
+          </select>
+
+          <select id="filter-status" onchange="renderTable()" class="px-3 py-2.5 rounded-xl border border-neutral-200 text-xs text-neutral-700 outline-none focus:border-neutral-900 bg-white">
+            <option value="Semua">Semua Status</option>
+            <option value="Ready">Hanya Ready</option>
+            <option value="Sold">Hanya Sold Out</option>
+          </select>
+        </div>
+
+        <!-- Add Button -->
+        <div class="flex items-center gap-2">
+          <button onclick="openModal()" class="inline-flex items-center gap-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></svg>
+            <span>+ Tambah Baju Baru</span>
+          </button>
+          <button onclick="resetToDefaultData()" title="Reset ke data bawaan demo" class="px-3 py-2.5 rounded-xl border border-neutral-200 hover:border-neutral-400 text-neutral-500 hover:text-neutral-900 text-xs font-medium transition">
+            ↺ Reset
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= PRODUCT LIST TABLE ================= -->
+      <section class="bg-white rounded-2xl border border-neutral-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-neutral-50/70 border-b border-neutral-200/70 text-neutral-500 uppercase font-semibold text-[10px] tracking-wider">
+                <th class="py-3.5 px-4 w-16">Foto</th>
+                <th class="py-3.5 px-4">Nama Produk & Spesifikasi</th>
+                <th class="py-3.5 px-4">Kategori & Size</th>
+                <th class="py-3.5 px-4">Harga Jual</th>
+                <th class="py-3.5 px-4 text-center">Status Stok</th>
+                <th class="py-3.5 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="product-rows" class="divide-y divide-neutral-100">
+              <!-- Dynamically Populated -->
+            </tbody>
+          </table>
+        </div>
+        <div id="empty-state" class="hidden text-center py-16 px-4">
+          <div class="w-12 h-12 rounded-full bg-neutral-100 text-neutral-400 flex items-center justify-center mx-auto mb-3">
+            🔍
+          </div>
+          <p class="font-semibold text-neutral-700">Tidak ada produk ditemukan</p>
+          <p class="text-neutral-400 text-xs mt-1">Coba sesuaikan kata kunci atau filter pencarian Anda</p>
+        </div>
+      </section>
+
+      <!-- Tips Box for Clients -->
+      <div class="mt-8 bg-neutral-900 text-white rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div>
+          <h4 class="font-display font-bold text-sm">💡 Tips Outreach ke Klien Thrift Shop</h4>
+          <p class="text-neutral-400 text-xs mt-1 max-w-2xl">
+            Tunjukkan halaman ini saat demo ke owner toko. Katakan: <em>"Begitu ada yang laku, Kakak tinggal pencet tombol switch 'Sold Out' di halaman ini, detik itu juga tombol beli di katalog langsung terkunci otomatis!"</em>
+          </p>
+        </div>
+        <a href="./index.html" target="_blank" class="shrink-0 bg-white hover:bg-neutral-100 text-neutral-900 text-xs font-semibold px-4 py-2.5 rounded-xl transition">
+          Test Preview Web Pembeli ↗
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ================= MODAL TAMBAH / EDIT PRODUK ================= -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeModal()" class="absolute inset-0 bg-neutral-950/40 backdrop-blur-sm"></div>
+    <div class="absolute inset-0 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-neutral-200 z-10 overflow-hidden animate-fadeUp">
+        
+        <!-- Modal Header -->
+        <div class="px-6 py-4 border-b border-neutral-100 flex items-center justify-between">
+          <h3 id="modal-title" class="font-display font-bold text-base text-neutral-900">Tambah Baju Baru</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full hover:bg-neutral-100 flex items-center justify-center text-neutral-400 hover:text-neutral-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Modal Form Body -->
+        <form id="product-form" onsubmit="saveProduct(event)" class="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
+          <input type="hidden" id="form-id" />
+
+          <div>
+            <label class="block font-semibold text-neutral-700 mb-1">Nama Produk / Model Baju *</label>
+            <input id="form-name" required type="text" placeholder="Contoh: Vintage Carhartt Detroit Jacket" 
+              class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 transition" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-neutral-700 mb-1">Kategori *</label>
+              <select id="form-category" class="w-full px-3 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 bg-white">
+                <option value="Kaos">Kaos</option>
+                <option value="Hoodie">Hoodie</option>
+                <option value="Jaket">Jaket</option>
+                <option value="Celana">Celana</option>
+                <option value="Kemeja">Kemeja</option>
+                <option value="Aksesoris">Aksesoris</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-neutral-700 mb-1">Ukuran / Size *</label>
+              <input id="form-size" required type="text" placeholder="Contoh: XL / Oversize" 
+                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-neutral-700 mb-1">Harga Jual (Rp) *</label>
+              <input id="form-price" required type="number" min="0" step="1000" placeholder="Contoh: 180000" 
+                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 transition" />
+            </div>
+            <div>
+              <label class="block font-semibold text-neutral-700 mb-1">Harga Coret / Normal (Opsional)</label>
+              <input id="form-oldPrice" type="number" min="0" step="1000" placeholder="Contoh: 250000" 
+                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-neutral-700 mb-1">Detail Ukuran (LD / Panjang)</label>
+              <input id="form-measure" type="text" placeholder="Contoh: LD 58 × P 72 cm" 
+                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 transition" />
+            </div>
+            <div>
+              <label class="block font-semibold text-neutral-700 mb-1">Kondisi Barang</label>
+              <input id="form-condition" type="text" placeholder="Contoh: 9.5/10 Like New" 
+                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-semibold text-neutral-700 mb-1">Tag Khusus</label>
+              <select id="form-tag" class="w-full px-3 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 bg-white">
+                <option value="">Tanpa Tag</option>
+                <option value="Best Seller">Best Seller</option>
+                <option value="Baru Masuk">Baru Masuk</option>
+                <option value="Item Langka">Item Langka</option>
+                <option value="Spesial">Spesial Diskon</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-neutral-700 mb-1">Status Awal</label>
+              <select id="form-sold" class="w-full px-3 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 bg-white">
+                <option value="false">✅ Ready (Siap Jual)</option>
+                <option value="true">❌ Sold Out (Laku)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-neutral-700 mb-1">URL Foto Produk</label>
+            <input id="form-img" type="text" placeholder="./img/item-1.jpg atau https://..." 
+              class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 transition" />
+            
+            <!-- Quick Preset Image Buttons -->
+            <div class="mt-2 flex items-center gap-2 overflow-x-auto pb-1 text-[10px] text-neutral-500">
+              <span class="shrink-0 font-medium">Pilihan Cepat:</span>
+              <button type="button" onclick="setPresetImg('./img/item-1.jpg')" class="px-2 py-0.5 rounded border border-neutral-200 hover:border-neutral-900">Kaos</button>
+              <button type="button" onclick="setPresetImg('./img/hero.jpg')" class="px-2 py-0.5 rounded border border-neutral-200 hover:border-neutral-900">Hoodie</button>
+              <button type="button" onclick="setPresetImg('./img/item-2.jpg')" class="px-2 py-0.5 rounded border border-neutral-200 hover:border-neutral-900">Denim</button>
+              <button type="button" onclick="setPresetImg('./img/item-3.jpg')" class="px-2 py-0.5 rounded border border-neutral-200 hover:border-neutral-900">Biker</button>
+              <button type="button" onclick="setPresetImg('./img/item-4.jpg')" class="px-2 py-0.5 rounded border border-neutral-200 hover:border-neutral-900">Bomber</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-neutral-700 mb-1">Deskripsi & Catatan Minus</label>
+            <textarea id="form-desc" rows="2" placeholder="Contoh: Katun tebal, warna pekat, tanpa minus noda atau sobek." 
+              class="w-full px-3.5 py-2 rounded-xl border border-neutral-200 outline-none focus:border-neutral-900 transition resize-none"></textarea>
+          </div>
+
+          <!-- Submit Buttons -->
+          <div class="pt-3 border-t border-neutral-100 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-neutral-200 text-neutral-600 font-semibold hover:bg-neutral-50 transition">
+              Batal
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-semibold transition">
+              Simpan Produk
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-10 z-[60] bg-neutral-900 text-white text-xs font-semibold px-5 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2"></div>
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    const DEFAULT_PIN = "1234";
+    const STORAGE_KEY = "thrift_products";
+
+    const defaultInitialData = [
+      { id: 1, name: 'Vintage Tee White Graphic', price: 120000, oldPrice: 160000, size: 'L', category: 'Kaos', tag: 'Best Seller',
+        condition: '9/10', measure: 'LD 54 × P 72 cm', desc: 'Kaos katun premium tebal single stitch. Bersih tanpa minus noda.',
+        img: './img/item-1.jpg', sold: false },
+      { id: 2, name: 'Oversized Heavyweight Hoodie Grey', price: 180000, oldPrice: 250000, size: 'XL', category: 'Hoodie', tag: 'Baru Masuk',
+        condition: '9.5/10', measure: 'LD 62 × P 74 cm', desc: 'Fleece tebal hangat dengan potongan boxy fit. Tali serut lengkap.',
+        img: './img/hero.jpg', sold: false },
+      { id: 3, name: 'Straight Denim Jeans Washed', price: 210000, size: '32', category: 'Celana', tag: '',
+        condition: '8.5/10', measure: 'LP 82 × P 102 cm', desc: 'Denim rigid kokoh warna fading alami. Potongan lurus santai.',
+        img: './img/item-2.jpg', sold: true },
+      { id: 4, name: 'Genuine Leather Biker Jacket', price: 350000, oldPrice: 450000, size: 'M', category: 'Jaket', tag: 'Item Langka',
+        condition: '9/10', measure: 'LD 56 × P 64 cm', desc: 'Kulit asli mulus, zipper YKK normal, furing dalam rapi.',
+        img: './img/item-3.jpg', sold: false },
+      { id: 5, name: 'Vintage Bomber Jacket Rust', price: 250000, size: 'M', category: 'Jaket', tag: '',
+        condition: '9/10', measure: 'LD 58 × P 66 cm', desc: 'Warna rust khas 90-an dengan karet pinggang masih kencang.',
+        img: './img/item-4.jpg', sold: false },
+      { id: 6, name: 'Basic Heavy Black Tee', price: 95000, oldPrice: 130000, size: 'M', category: 'Kaos', tag: 'Spesial',
+        condition: '9/10', measure: 'LD 52 × P 70 cm', desc: 'Warna hitam pekat katun combed 20s solid tanpa pudar.',
+        img: './img/item-5.jpg', sold: false },
+    ];
+
+    let products = [];
+
+    // Helper Rupiah
+    const rupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n || 0).replace(/\u00A0/g, ' ');
+
+    // Toast
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0', 'translate-y-2');
+      setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), 2200);
+    }
+
+    // Auth PIN
+    function checkAuth() {
+      if (sessionStorage.getItem('admin_authenticated') === 'true') {
+        document.getElementById('auth-lock').classList.add('hidden');
+        document.getElementById('admin-app').classList.remove('hidden');
+        loadData();
+      } else {
+        document.getElementById('auth-lock').classList.remove('hidden');
+        document.getElementById('admin-app').classList.add('hidden');
+        setTimeout(() => document.getElementById('pin-input').focus(), 100);
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const enteredPin = document.getElementById('pin-input').value.trim();
+      if (enteredPin === DEFAULT_PIN) {
+        sessionStorage.setItem('admin_authenticated', 'true');
+        document.getElementById('pin-error').classList.add('hidden');
+        checkAuth();
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+        document.getElementById('pin-input').value = '';
+        document.getElementById('pin-input').focus();
+      }
+    }
+
+    function handleLogout() {
+      sessionStorage.removeItem('admin_authenticated');
+      checkAuth();
+    }
+
+    // Load Data (Try Vercel API, Fallback to LocalStorage)
+    async function loadData() {
+      try {
+        const res = await fetch('/api/products');
+        if (res.ok) {
+          const json = await res.json();
+          if (json.data && Array.isArray(json.data)) {
+            products = json.data;
+            saveToStorage(products, false);
+            renderTable();
+            return;
+          }
+        }
+      } catch (err) {
+        // Offline / Static mode fallback
+      }
+
+      const local = localStorage.getItem(STORAGE_KEY);
+      if (local) {
+        try {
+          products = JSON.parse(local);
+        } catch(e) {
+          products = [...defaultInitialData];
+        }
+      } else {
+        products = [...defaultInitialData];
+        saveToStorage(products, false);
+      }
+      renderTable();
+    }
+
+    function saveToStorage(data, syncApi = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      // Trigger storage event for same-tab
+      window.dispatchEvent(new Event('storage'));
+
+      if (syncApi) {
+        // Asynchronous attempt to sync to API if available
+        fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        }).catch(() => {});
+      }
+    }
+
+    // Render Stats and Table
+    function renderTable() {
+      const q = document.getElementById('search-input').value.toLowerCase().trim();
+      const cat = document.getElementById('filter-category').value;
+      const stat = document.getElementById('filter-status').value;
+
+      // Update KPI
+      const total = products.length;
+      const ready = products.filter(p => !p.sold).length;
+      const sold = products.filter(p => p.sold).length;
+      const revenue = products.filter(p => p.sold).reduce((acc, p) => acc + (Number(p.price) || 0), 0);
+
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-ready').textContent = ready;
+      document.getElementById('stat-sold').textContent = sold;
+      document.getElementById('stat-revenue').textContent = rupiah(revenue);
+
+      // Filtered List
+      const filtered = products.filter(p => {
+        const matchQ = (p.name || '').toLowerCase().includes(q) || 
+                       (p.category || '').toLowerCase().includes(q) || 
+                       (p.size || '').toLowerCase().includes(q) ||
+                       (p.measure || '').toLowerCase().includes(q);
+        const matchCat = cat === 'Semua' || p.category === cat;
+        const matchStat = stat === 'Semua' || (stat === 'Ready' && !p.sold) || (stat === 'Sold' && p.sold);
+        return matchQ && matchCat && matchStat;
+      });
+
+      const tbody = document.getElementById('product-rows');
+      const empty = document.getElementById('empty-state');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      tbody.innerHTML = filtered.map(p => `
+        <tr class="hover:bg-neutral-50/60 transition ${p.sold ? 'bg-neutral-50/40 text-neutral-400' : ''}">
+          <!-- Foto -->
+          <td class="py-3 px-4">
+            <div class="w-12 h-14 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200 relative shrink-0">
+              <img src="${p.img || './img/item-1.jpg'}" alt="${p.name}" class="w-full h-full object-cover ${p.sold ? 'grayscale opacity-70' : ''}" onerror="this.src='./img/item-1.jpg'" />
+              ${p.sold ? '<div class="absolute inset-0 bg-neutral-900/40 flex items-center justify-center text-[9px] font-bold text-white uppercase">Sold</div>' : ''}
+            </div>
+          </td>
+
+          <!-- Nama & Spesifikasi -->
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm ${p.sold ? 'text-neutral-500 line-through' : 'text-neutral-900'}">${p.name}</span>
+              ${p.tag ? `<span class="bg-neutral-100 text-neutral-700 font-semibold text-[9px] px-1.5 py-0.5 rounded border border-neutral-200 uppercase">${p.tag}</span>` : ''}
+            </div>
+            <p class="text-[11px] text-neutral-400 mt-0.5">${p.measure || '-'} • Kondisi: ${p.condition || '9/10'}</p>
+            ${p.desc ? `<p class="text-[11px] text-neutral-500 mt-1 line-clamp-1 italic">"${p.desc}"</p>` : ''}
+          </td>
+
+          <!-- Kategori & Size -->
+          <td class="py-3 px-4">
+            <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold bg-neutral-100 text-neutral-700 mb-1">${p.category}</span>
+            <div class="font-bold text-xs text-neutral-900">Size: ${p.size}</div>
+          </td>
+
+          <!-- Harga Jual -->
+          <td class="py-3 px-4 whitespace-nowrap">
+            <div class="font-display font-bold text-sm text-neutral-900">${rupiah(p.price)}</div>
+            ${p.oldPrice ? `<div class="text-[10px] text-neutral-400 line-through">${rupiah(p.oldPrice)}</div>` : ''}
+          </td>
+
+          <!-- Quick Toggle Status (1-Click) -->
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            <button onclick="toggleSold(${p.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition border ${
+              p.sold 
+                ? 'bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100' 
+                : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+            }" title="Klik untuk beralih status Ready / Sold">
+              <span class="w-1.5 h-1.5 rounded-full ${p.sold ? 'bg-rose-500' : 'bg-emerald-500'}"></span>
+              <span>${p.sold ? '❌ Sold Out' : '✅ Ready'}</span>
+            </button>
+          </td>
+
+          <!-- Aksi (Edit & Hapus) -->
+          <td class="py-3 px-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button onclick="editProduct(${p.id})" class="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition" title="Edit Barang">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </button>
+              <button onclick="deleteProduct(${p.id})" class="p-1.5 rounded-lg text-neutral-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus Barang">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Toggle Sold Status
+    function toggleSold(id) {
+      const idx = products.findIndex(p => p.id === id);
+      if (idx !== -1) {
+        products[idx].sold = !products[idx].sold;
+        saveToStorage(products);
+        renderTable();
+        showToast(products[idx].sold ? 'Barang ditandai SOLD OUT' : 'Barang dikembalikan READY');
+      }
+    }
+
+    // Modal Operations
+    function openModal(editData = null) {
+      document.getElementById('product-form').reset();
+      document.getElementById('form-id').value = '';
+
+      if (editData) {
+        document.getElementById('modal-title').textContent = 'Edit Data Baju';
+        document.getElementById('form-id').value = editData.id;
+        document.getElementById('form-name').value = editData.name || '';
+        document.getElementById('form-category').value = editData.category || 'Kaos';
+        document.getElementById('form-size').value = editData.size || '';
+        document.getElementById('form-price').value = editData.price || 0;
+        document.getElementById('form-oldPrice').value = editData.oldPrice || '';
+        document.getElementById('form-measure').value = editData.measure || '';
+        document.getElementById('form-condition').value = editData.condition || '';
+        document.getElementById('form-tag').value = editData.tag || '';
+        document.getElementById('form-sold').value = String(Boolean(editData.sold));
+        document.getElementById('form-img').value = editData.img || '';
+        document.getElementById('form-desc').value = editData.desc || '';
+      } else {
+        document.getElementById('modal-title').textContent = '+ Tambah Baju Baru';
+        document.getElementById('form-condition').value = '9.5/10 Like New';
+        document.getElementById('form-img').value = './img/item-1.jpg';
+      }
+
+      document.getElementById('product-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+    }
+
+    function setPresetImg(url) {
+      document.getElementById('form-img').value = url;
+    }
+
+    // Save (Create or Update)
+    function saveProduct(e) {
+      e.preventDefault();
+      const idVal = document.getElementById('form-id').value;
+
+      const itemData = {
+        name: document.getElementById('form-name').value.trim(),
+        category: document.getElementById('form-category').value,
+        size: document.getElementById('form-size').value.trim(),
+        price: Number(document.getElementById('form-price').value) || 0,
+        oldPrice: document.getElementById('form-oldPrice').value ? Number(document.getElementById('form-oldPrice').value) : undefined,
+        measure: document.getElementById('form-measure').value.trim(),
+        condition: document.getElementById('form-condition').value.trim(),
+        tag: document.getElementById('form-tag').value,
+        sold: document.getElementById('form-sold').value === 'true',
+        img: document.getElementById('form-img').value.trim() || './img/item-1.jpg',
+        desc: document.getElementById('form-desc').value.trim()
+      };
+
+      if (idVal) {
+        // Edit
+        const targetId = Number(idVal);
+        const idx = products.findIndex(p => p.id === targetId);
+        if (idx !== -1) {
+          products[idx] = { ...products[idx], ...itemData, id: targetId };
+          showToast('Data produk berhasil diperbarui');
+        }
+      } else {
+        // Create new
+        const newProduct = { ...itemData, id: Date.now() };
+        products.unshift(newProduct);
+        showToast('Baju baru berhasil ditambahkan ke katalog!');
+      }
+
+      saveToStorage(products);
+      renderTable();
+      closeModal();
+    }
+
+    function editProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (p) openModal(p);
+    }
+
+    function deleteProduct(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      if (confirm(`Yakin ingin menghapus item "${p.name}"?`)) {
+        products = products.filter(x => x.id !== id);
+        saveToStorage(products);
+        renderTable();
+        showToast('Produk telah dihapus');
+      }
+    }
+
+    function resetToDefaultData() {
+      if (confirm('Kembalikan data produk ke daftar awal demo bawaan?')) {
+        products = [...defaultInitialData];
+        saveToStorage(products);
+        renderTable();
+        showToast('Data dikembalikan ke default');
+      }
+    }
+
+    // Auto sync if user updates from other tab
+    window.addEventListener('storage', () => {
+      const local = localStorage.getItem(STORAGE_KEY);
+      if (local) {
+        try {
+          products = JSON.parse(local);
+          renderTable();
+        } catch(e) {}
+      }
+    });
+
+    // Init
+    checkAuth();
+  </script>
+</body>
+</html>
+
