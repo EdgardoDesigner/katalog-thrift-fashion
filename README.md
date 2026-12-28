@@ -2,6 +2,8 @@
 
 Website katalog e-commerce untuk produk thrift dan fashion. Menampilkan koleksi pakaian vintage & streetwear pilihan dengan pengalaman belanja modern, lalu checkout diarahkan ke WhatsApp admin.
 
+**🌐 Demo Live:** https://katalog-thrift-fashion.vercel.app
+
 ## ✨ Fitur Utama
 
 - **Katalog produk** — grid produk dengan foto, nama, harga, harga coret, dan badge diskon.
