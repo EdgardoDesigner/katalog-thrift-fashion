@@ -73,6 +73,10 @@
         <a href="#faq" class="hover:text-neutral-900 transition">FAQ</a>
       </nav>
       <div class="flex items-center gap-3">
+        <button id="mobile-menu-toggle" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobile-menu" class="md:hidden w-10 h-10 rounded-full border border-neutral-200 hover:border-[#1a1a1d] flex items-center justify-center transition">
+          <svg id="mobile-menu-open-icon" class="w-5 h-5 text-neutral-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <svg id="mobile-menu-close-icon" class="hidden w-5 h-5 text-neutral-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
         <button id="cart-btn" aria-label="Buka keranjang" class="relative w-10 h-10 rounded-full border border-neutral-200 hover:border-[#1a1a1d] flex items-center justify-center transition">
           <svg class="w-4 h-4 text-neutral-800" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
           <span id="cart-count" class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#1a1a1d] text-white text-[10px] font-bold flex items-center justify-center">0</span>
@@ -82,6 +86,15 @@
         </a>
       </div>
     </div>
+    <nav id="mobile-menu" class="hidden md:hidden border-t border-neutral-100 bg-white px-4 py-3" aria-label="Menu navigasi mobile">
+      <div class="max-w-6xl mx-auto grid gap-1 text-sm font-medium text-neutral-600">
+        <a href="#katalog" class="mobile-menu-link rounded-xl px-4 py-3 hover:bg-neutral-50 hover:text-neutral-900">Katalog</a>
+        <a href="#cara-order" class="mobile-menu-link rounded-xl px-4 py-3 hover:bg-neutral-50 hover:text-neutral-900">Cara Order</a>
+        <a href="#testimoni" class="mobile-menu-link rounded-xl px-4 py-3 hover:bg-neutral-50 hover:text-neutral-900">Testimoni</a>
+        <a href="#faq" class="mobile-menu-link rounded-xl px-4 py-3 hover:bg-neutral-50 hover:text-neutral-900">FAQ</a>
+        <a href="https://wa.me/6281234567890?text=Halo%20Admin%20KILAT.THRIFT%2C%20saya%20mau%20tanya%20katalog" target="_blank" rel="noopener" class="mt-1 rounded-xl bg-[#1a1a1d] px-4 py-3 text-center text-xs font-semibold text-white">Chat Admin</a>
+      </div>
+    </nav>
   </header>
 
   <!-- ================= HERO ================= -->
@@ -509,6 +522,28 @@
       `).join(' : ');
     }
     tick();
+
+    // Mobile hamburger menu
+    const mobileMenu = document.getElementById('mobile-menu');
+    const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+    const mobileMenuOpenIcon = document.getElementById('mobile-menu-open-icon');
+    const mobileMenuCloseIcon = document.getElementById('mobile-menu-close-icon');
+    function closeMobileMenu() {
+      mobileMenu.classList.add('hidden');
+      mobileMenuToggle.setAttribute('aria-expanded', 'false');
+      mobileMenuToggle.setAttribute('aria-label', 'Buka menu navigasi');
+      mobileMenuOpenIcon.classList.remove('hidden');
+      mobileMenuCloseIcon.classList.add('hidden');
+    }
+    mobileMenuToggle.addEventListener('click', () => {
+      const isOpen = !mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden', isOpen);
+      mobileMenuToggle.setAttribute('aria-expanded', String(!isOpen));
+      mobileMenuToggle.setAttribute('aria-label', isOpen ? 'Buka menu navigasi' : 'Tutup menu navigasi');
+      mobileMenuOpenIcon.classList.toggle('hidden', !isOpen);
+      mobileMenuCloseIcon.classList.toggle('hidden', isOpen);
+    });
+    document.querySelectorAll('.mobile-menu-link').forEach(link => link.addEventListener('click', closeMobileMenu));
 
     renderProducts();
     renderCart();
